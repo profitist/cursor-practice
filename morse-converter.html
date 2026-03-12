@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Конвертер текста и кода Морзе</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --fg: #e5e7eb;
+      --muted: #9ca3af;
+      --heading: #e5e7eb;
+      --label: #cbd5f5;
+      --card-bg: #020617;
+      --card-grad-1: #1d4ed8;
+      --card-grad-2: #22c55e;
+      --card-grad-bg: #020617;
+      --card-overlay-1: rgba(56, 189, 248, 0.18);
+      --card-overlay-2: rgba(16, 185, 129, 0.18);
+      --border: rgba(148, 163, 184, 0.7);
+      --border-soft: rgba(148, 163, 184, 0.25);
+      --surface: rgba(2, 6, 23, 0.85);
+      --surface-strong: rgba(15, 23, 42, 0.9);
+      --placeholder: #6b7280;
+      --focus: #38bdf8;
+      --error: #fecaca;
+      --pill-bg: rgba(15, 23, 42, 0.8);
+      --shadow-1: rgba(15, 23, 42, 0.9);
+      --shadow-2: rgba(15, 23, 42, 0.8);
+      --accent: #22c55e;
+      --primary-ink: #022c22;
+      --primary-grad-1: #22c55e;
+      --primary-grad-2: #16a34a;
+      --primary-shadow: rgba(21, 128, 61, 0.7);
+      --primary-border: rgba(34, 197, 94, 0.85);
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --fg: #0f172a;
+      --muted: #475569;
+      --heading: #0b1220;
+      --label: #0f172a;
+      --card-bg: #ffffff;
+      --card-grad-1: #60a5fa;
+      --card-grad-2: #34d399;
+      --card-grad-bg: #ffffff;
+      --card-overlay-1: rgba(59, 130, 246, 0.12);
+      --card-overlay-2: rgba(16, 185, 129, 0.12);
+      --border: rgba(15, 23, 42, 0.2);
+      --border-soft: rgba(15, 23, 42, 0.1);
+      --surface: rgba(241, 245, 249, 0.9);
+      --surface-strong: rgba(255, 255, 255, 0.95);
+      --placeholder: #64748b;
+      --focus: #2563eb;
+      --error: #991b1b;
+      --pill-bg: rgba(255, 255, 255, 0.85);
+      --shadow-1: rgba(15, 23, 42, 0.25);
+      --shadow-2: rgba(15, 23, 42, 0.2);
+      --accent: #16a34a;
+      --primary-ink: #052e16;
+      --primary-grad-1: #22c55e;
+      --primary-grad-2: #16a34a;
+      --primary-shadow: rgba(34, 197, 94, 0.35);
+      --primary-border: rgba(22, 163, 74, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 960px;
+      background: radial-gradient(circle at top left, var(--card-grad-1), var(--card-grad-bg) 55%) no-repeat,
+                  radial-gradient(circle at bottom right, var(--card-grad-2), var(--card-grad-bg) 60%) no-repeat;
+      background-color: var(--card-bg);
+      border-radius: 18px;
+      padding: 24px 24px 20px;
+      box-shadow:
+        0 22px 45px var(--shadow-1),
+        0 0 0 1px var(--border-soft);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--card-overlay-1), var(--card-overlay-2));
+      mix-blend-mode: soft-light;
+      pointer-events: none;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--heading);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      color: var(--label);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.4;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    textarea::placeholder {
+      color: var(--placeholder);
+    }
+
+    textarea:focus {
+      border-color: var(--focus);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus) 60%, transparent), 0 10px 25px var(--shadow-1);
+      background: var(--surface-strong);
+    }
+
+    .controls {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: var(--surface-strong);
+      color: var(--fg);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+
+    button span.accent {
+      color: var(--accent);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--primary-grad-1), var(--primary-grad-2));
+      border-color: var(--primary-border);
+      color: var(--primary-ink);
+      box-shadow:
+        0 10px 25px var(--primary-shadow),
+        0 0 0 1px color-mix(in srgb, var(--primary-grad-2) 30%, transparent);
+    }
+
+    button.primary span.accent {
+      color: var(--primary-ink);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px var(--shadow-2);
+      border-color: var(--focus);
+    }
+
+    button.primary:hover {
+      box-shadow:
+        0 12px 30px color-mix(in srgb, var(--primary-shadow) 90%, transparent),
+        0 0 0 1px color-mix(in srgb, var(--primary-grad-2) 40%, transparent);
+      border-color: color-mix(in srgb, var(--primary-grad-1) 70%, white);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 4px 10px var(--shadow-1);
+    }
+
+    .meta {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--pill-bg);
+    }
+
+    .error {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--error);
+      min-height: 1.2em;
+      position: relative;
+      z-index: 1;
+    }
+
+    .theme-toggle {
+      padding: 6px 12px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      background: color-mix(in srgb, var(--surface-strong) 88%, transparent);
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 768px) {
+      .card {
+        padding: 18px 16px 16px;
+      }
+
+      .content {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      h1 {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <header class="card-header">
+      <div class="title-block">
+        <h1>Конвертер текста ⇆ Морзе</h1>
+        <p class="subtitle">Введите фразу слева и получите результат справа. Поддерживаются русские и латинские буквы, цифры и базовая пунктуация.</p>
+      </div>
+      <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Переключить тему">
+        Тема: <span id="themeLabel" class="accent">тёмная</span>
+      </button>
+    </header>
+
+    <section class="content">
+      <div class="column">
+        <label for="inputText">Исходный текст или код Морзе</label>
+        <textarea id="inputText" placeholder="Пример текста: Привет, мир!&#10;Пример Морзе: .... . .-.. .-.. --- / .-- --- .-. .-.. -.."></textarea>
+      </div>
+      <div class="column">
+        <label for="outputText">Результат</label>
+        <textarea id="outputText" placeholder="Здесь появится результат" readonly></textarea>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="buttons">
+        <button id="textToMorseBtn" class="primary">
+          <span class="accent">Текст</span> → Морзе
+        </button>
+        <button id="morseToTextBtn">
+          <span class="accent">Морзе</span> → Текст
+        </button>
+        <button id="swapBtn">
+          Поменять местами
+        </button>
+        <button id="clearBtn">
+          Очистить
+        </button>
+      </div>
+      <div class="meta">
+        <span class="meta-pill">· точка = .</span>
+        <span class="meta-pill">· тире = -</span>
+        <span class="meta-pill">· пробел = между буквами</span>
+        <span class="meta-pill">· / = между словами</span>
+      </div>
+    </section>
+
+    <p class="error" id="error"></p>
+  </main>
+
+  <script>
+    (function () {
+      // Таблица кода Морзе: русские, латинские буквы, цифры и базовая пунктуация
+      const MORSE_TABLE = {
+        // Русский алфавит
+        "А": ".-",
+        "Б": "-...",
+        "В": ".--",
+        "Г": "--.",
+        "Д": "-..",
+        "Е": ".",
+        "Ж": "...-",
+        "З": "--..",
+        "И": "..",
+        "Й": ".---",
+        "К": "-.-",
+        "Л": ".-..",
+        "М": "--",
+        "Н": "-.",
+        "О": "---",
+        "П": ".--.",
+        "Р": ".-.",
+        "С": "...",
+        "Т": "-",
+        "У": "..-",
+        "Ф": "..-.",
+        "Х": "....",
+        "Ц": "-.-.",
+        "Ч": "---.",
+        "Ш": "----",
+        "Щ": "--.-",
+        "Ъ": "--.--",
+        "Ы": "-.--",
+        "Ь": "-..-",
+        "Э": "..-..",
+        "Ю": "..--",
+        "Я": ".-.-",
+
+        // Латинский алфавит
+        "A": ".-",
+        "B": "-...",
+        "C": "-.-.",
+        "D": "-..",
+        "E": ".",
+        "F": "..-.",
+        "G": "--.",
+        "H": "....",
+        "I": "..",
+        "J": ".---",
+        "K": "-.-",
+        "L": ".-..",
+        "M": "--",
+        "N": "-.",
+        "O": "---",
+        "P": ".--.",
+        "Q": "--.-",
+        "R": ".-.",
+        "S": "...",
+        "T": "-",
+        "U": "..-",
+        "V": "...-",
+        "W": ".--",
+        "X": "-..-",
+        "Y": "-.--",
+        "Z": "--..",
+
+        // Цифры
+        "0": "-----",
+        "1": ".----",
+        "2": "..---",
+        "3": "...--",
+        "4": "....-",
+        "5": ".....",
+        "6": "-....",
+        "7": "--...",
+        "8": "---..",
+        "9": "----.",
+
+        // Пунктуация
+        ".": ".-.-.-",
+        ",": "--..--",
+        "?": "..--..",
+        "!": "-.-.--",
+        ":": "---...",
+        ";": "-.-.-.",
+        "(": "-.--.",
+        ")": "-.--.-",
+        "'": ".----.",
+        "\"": ".-..-.",
+        "-": "-....-",
+        "/": "-..-.",
+        "@": ".--.-.",
+        "=": "-...-"
+      };
+
+      const inputEl = document.getElementById("inputText");
+      const outputEl = document.getElementById("outputText");
+      const errorEl = document.getElementById("error");
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const themeLabel = document.getElementById("themeLabel");
+
+      const textToMorseBtn = document.getElementById("textToMorseBtn");
+      const morseToTextBtn = document.getElementById("morseToTextBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const swapBtn = document.getElementById("swapBtn");
+
+      const THEME_STORAGE_KEY = "morse_theme";
+
+      function getPreferredTheme() {
+        try {
+          const stored = localStorage.getItem(THEME_STORAGE_KEY);
+          if (stored === "light" || stored === "dark") return stored;
+        } catch (_) {
+          // ignore storage errors
+        }
+
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light"
+          : "dark";
+      }
+
+      function applyTheme(theme) {
+        const normalized = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", normalized);
+        themeLabel.textContent = normalized === "light" ? "светлая" : "тёмная";
+        themeLabel.className = "accent";
+
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, normalized);
+        } catch (_) {
+          // ignore storage errors
+        }
+      }
+
+      applyTheme(getPreferredTheme());
+
+      const MORSE_TO_CHAR = Object.keys(MORSE_TABLE).reduce((acc, char) => {
+        const code = MORSE_TABLE[char];
+        if (!acc[code]) {
+          acc[code] = char;
+        }
+        return acc;
+      }, {});
+
+      function setError(message) {
+        errorEl.textContent = message || "";
+      }
+
+      function normalizeInput(str) {
+        return (str || "").replace(/\s+$/g, "");
+      }
+
+      // Преобразование текста в Морзе
+      function textToMorse(str) {
+        const upper = (str || "").toUpperCase();
+        const words = upper.split(/\s+/);
+        const resultWords = [];
+        const unknownChars = new Set();
+
+        for (const word of words) {
+          if (!word) continue;
+          const codes = [];
+          for (const ch of word) {
+            const code = MORSE_TABLE[ch];
+            if (code) {
+              codes.push(code);
+            } else {
+              unknownChars.add(ch);
+            }
+          }
+          if (codes.length > 0) {
+            resultWords.push(codes.join(" "));
+          }
+        }
+
+        const result = resultWords.join(" / ");
+
+        if (unknownChars.size > 0) {
+          const list = Array.from(unknownChars).join(" ");
+          setError("Некоторые символы пропущены (нет в таблице Морзе): " + list);
+        } else {
+          setError("");
+        }
+
+        return result;
+      }
+
+      // Преобразование Морзе в текст
+      function morseToText(str) {
+        const cleaned = normalizeInput(str).trim();
+        if (!cleaned) {
+          setError("");
+          return "";
+        }
+
+        const wordCodes = cleaned.split(/\s*\/\s*/);
+        const resultWords = [];
+        let hasUnknown = false;
+
+        for (const word of wordCodes) {
+          if (!word) continue;
+          const letterCodes = word.trim().split(/\s+/);
+          const letters = [];
+          for (const code of letterCodes) {
+            const ch = MORSE_TO_CHAR[code];
+            if (ch) {
+              letters.push(ch);
+            } else {
+              letters.push("�");
+              hasUnknown = true;
+            }
+          }
+          if (letters.length > 0) {
+            resultWords.push(letters.join(""));
+          }
+        }
+
+        if (hasUnknown) {
+          setError("Обнаружены неизвестные последовательности Морзе. Они заменены символом �.");
+        } else {
+          setError("");
+        }
+
+        return resultWords.join(" ");
+      }
+
+      textToMorseBtn.addEventListener("click", function () {
+        const input = normalizeInput(inputEl.value);
+        outputEl.readOnly = false;
+        outputEl.value = textToMorse(input);
+        outputEl.readOnly = true;
+      });
+
+      morseToTextBtn.addEventListener("click", function () {
+        const input = normalizeInput(inputEl.value);
+        outputEl.readOnly = false;
+        outputEl.value = morseToText(input);
+        outputEl.readOnly = true;
+      });
+
+      clearBtn.addEventListener("click", function () {
+        inputEl.value = "";
+        outputEl.readOnly = false;
+        outputEl.value = "";
+        outputEl.readOnly = true;
+        setError("");
+        inputEl.focus();
+      });
+
+      swapBtn.addEventListener("click", function () {
+        const input = inputEl.value;
+        const output = outputEl.value;
+        inputEl.value = output;
+        outputEl.readOnly = false;
+        outputEl.value = input;
+        outputEl.readOnly = true;
+        setError("");
+        inputEl.focus();
+      });
+
+      themeToggleBtn.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme") || "dark";
+        applyTheme(current === "light" ? "dark" : "light");
+      });
+
+      // Подсказка: Ctrl+Enter / Cmd+Enter — текст в Морзе
+      //            Shift+Enter — Морзе в текст
+      inputEl.addEventListener("keydown", function (event) {
+        const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
+        const cmdOrCtrl = isMac ? event.metaKey : event.ctrlKey;
+
+        if (event.key === "Enter" && cmdOrCtrl) {
+          event.preventDefault();
+          textToMorseBtn.click();
+        } else if (event.key === "Enter" && event.shiftKey) {
+          event.preventDefault();
+          morseToTextBtn.click();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
